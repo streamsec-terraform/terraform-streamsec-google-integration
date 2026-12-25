@@ -32,6 +32,9 @@ locals {
     "cloudfunctions.functions.list",
     "cloudfunctions.functions.sourceCodeGet",
     "artifactregistry.repositories.downloadArtifacts",
+    # Images at rest: list repositories and their images.
+    "artifactregistry.repositories.list",
+    "artifactregistry.dockerimages.list",
   ]
 
   # Always the literal name, never the role resource's id: a binding's role is
