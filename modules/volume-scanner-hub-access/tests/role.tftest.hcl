@@ -48,8 +48,10 @@ run "role_matches_the_console_command" {
       "cloudfunctions.functions.list",
       "cloudfunctions.functions.sourceCodeGet",
       "artifactregistry.repositories.downloadArtifacts",
+      "artifactregistry.repositories.list",
+      "artifactregistry.dockerimages.list",
     ])
-    error_message = "The role must grant exactly the console command's 12 permissions."
+    error_message = "The role must grant exactly the console command's 14 permissions."
   }
 }
 
