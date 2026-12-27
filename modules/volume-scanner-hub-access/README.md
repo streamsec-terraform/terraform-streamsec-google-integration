@@ -153,6 +153,7 @@ by every hub, and can't be trimmed for one of them.
 | `run.locations.list`, `run.services.list`, `run.revisions.get`, `run.jobs.list` | Lists Cloud Run services and jobs, and their images |
 | `cloudfunctions.functions.list`, `cloudfunctions.functions.sourceCodeGet` | Lists gen1 Cloud Functions, and downloads their deployed source |
 | `artifactregistry.repositories.downloadArtifacts` | Pulls the images of Cloud Run services, jobs and GKE pods |
+| `artifactregistry.repositories.list`, `artifactregistry.dockerimages.list` | Lists Artifact Registry repositories and their images, to scan images that are not running |
 
 None of them creates or deletes anything in the scanned projects. Everything
 that does, such as the scan disks and the snapshot cleanup, is in the hub's own
