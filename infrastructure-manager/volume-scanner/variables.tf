@@ -113,8 +113,8 @@ variable "stopped_vm_scan_day" {
   description = "The weekday, in UTC, whose scans include stopped VMs when scan_stopped_vms is on (COLLECTOR_STOPPED_VM_SCAN_DAY): Sunday to Saturday. Pick a day scan_schedule runs on; a schedule that runs more than once a day scans them in each run that day."
   default     = "Sunday"
   validation {
-    condition     = contains(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], var.stopped_vm_scan_day)
-    error_message = "stopped_vm_scan_day must be a weekday name from Sunday to Saturday."
+    condition     = contains(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"], lower(var.stopped_vm_scan_day))
+    error_message = "stopped_vm_scan_day must be a weekday name from Sunday to Saturday (any case)."
   }
 }
 
