@@ -122,3 +122,73 @@ run "kubernetes_volumes_off_without_data_volumes" {
     error_message = "With scan_data_volumes off, COLLECTOR_SCAN_KUBERNETES_VOLUMES must be false."
   }
 }
+
+# Stopped VMs cost a full snapshot each week, so the scanner lists them only when asked.
+run "stopped_vms_skipped_by_default" {
+  command = plan
+
+  assert {
+    condition     = one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_SCAN_STOPPED_VMS"]) == "false"
+    error_message = "COLLECTOR_SCAN_STOPPED_VMS must be \"false\" by default."
+  }
+
+  assert {
+    condition     = one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_STOPPED_VM_SCAN_DAY"]) == "Sunday"
+    error_message = "COLLECTOR_STOPPED_VM_SCAN_DAY must be \"Sunday\" by default."
+  }
+}
+
+run "stopped_vms_on" {
+  command = plan
+
+  variables {
+    scan_stopped_vms    = "True"
+    stopped_vm_scan_day = "Wednesday"
+  }
+
+  assert {
+    condition     = one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_SCAN_STOPPED_VMS"]) == "true"
+    error_message = "scan_stopped_vms = \"True\" must reach the orchestrator as COLLECTOR_SCAN_STOPPED_VMS=true."
+  }
+
+  assert {
+    condition     = one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_STOPPED_VM_SCAN_DAY"]) == "Wednesday"
+    error_message = "stopped_vm_scan_day must reach the orchestrator as COLLECTOR_STOPPED_VM_SCAN_DAY."
+  }
+}
+
+run "stopped_vms_must_be_a_boolean_string" {
+  command = plan
+
+  variables {
+    scan_stopped_vms = "yes"
+  }
+
+  expect_failures = [var.scan_stopped_vms]
+}
+
+# The scanner would fall back to Sunday on a name it can't read.
+run "stopped_vm_scan_day_must_be_a_weekday" {
+  command = plan
+
+  variables {
+    stopped_vm_scan_day = "Funday"
+  }
+
+  expect_failures = [var.stopped_vm_scan_day]
+}
+
+run "suffixed_instance_never_scans_stopped_vms" {
+  command = plan
+
+  variables {
+    name_suffix        = "-stg"
+    scan_workload_only = "true"
+    scan_stopped_vms   = "true"
+  }
+
+  assert {
+    condition     = one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_SCAN_STOPPED_VMS"]) == "false"
+    error_message = "A suffixed instance must get COLLECTOR_SCAN_STOPPED_VMS=false."
+  }
+}
