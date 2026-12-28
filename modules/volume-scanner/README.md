@@ -88,8 +88,8 @@ Stream console can tell you when a deployment has fallen behind the current
 module. Pass the release tag you pinned. Leaving it empty records the
 deployment's version as *unknown* rather than as a version it does not have.
 
-`scanner_version` picks the scanner release: `latest`, the default, follows
-each new release, and a release tag such as `v0.5.62` stays on that release.
+`scanner_version` picks the scanner release: `latest`, the default, runs
+`scanner_image` as given, and a release tag such as `v0.5.62` stays on that release.
 It replaces the tag of `scanner_image`, so a mirrored image needs that tag in
 the mirror. Stream's console doesn't set this input, so re-applying from the
 console sets it back to `latest`.

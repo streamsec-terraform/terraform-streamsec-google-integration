@@ -18,7 +18,7 @@ locals {
   scan_stopped_vms     = var.name_suffix == "" && lower(var.scan_stopped_vms) == "true"
 
   # A pin swaps scanner_image's tag or digest; a registry port is followed by "/", so it stays.
-  scanner_image = var.scanner_version == "latest" ? var.scanner_image : "${replace(replace(var.scanner_image, "/@sha256:[0-9a-f]+$/", ""), "/:[^/:]+$/", "")}:${var.scanner_version}"
+  scanner_image = var.scanner_version == "latest" ? var.scanner_image : "${replace(replace(var.scanner_image, "/@sha[0-9]+:[0-9a-f]+$/", ""), "/:[^/:]+$/", "")}:${var.scanner_version}"
 
   # The scanner's names for the kinds turned on. Sent as "none" when every one
   # is off: an unset COLLECTOR_WORKLOAD_KINDS means the scanner's defaults.
