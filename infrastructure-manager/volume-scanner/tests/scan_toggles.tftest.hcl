@@ -20,6 +20,15 @@ run "data_disk_toggles_are_accepted" {
   }
 }
 
+run "stopped_vm_toggles_are_accepted" {
+  command = plan
+
+  variables {
+    scan_stopped_vms    = "True"
+    stopped_vm_scan_day = "Saturday"
+  }
+}
+
 run "kubernetes_volumes_must_be_a_boolean_string" {
   command = plan
 
@@ -28,4 +37,14 @@ run "kubernetes_volumes_must_be_a_boolean_string" {
   }
 
   expect_failures = [var.scan_kubernetes_volumes]
+}
+
+run "stopped_vm_scan_day_must_be_a_weekday" {
+  command = plan
+
+  variables {
+    stopped_vm_scan_day = "sat"
+  }
+
+  expect_failures = [var.stopped_vm_scan_day]
 }
