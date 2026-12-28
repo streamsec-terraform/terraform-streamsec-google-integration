@@ -17,6 +17,9 @@ locals {
   scan_k8s_volumes     = local.scan_data_volumes && lower(var.scan_kubernetes_volumes) == "true"
   scan_stopped_vms     = var.name_suffix == "" && lower(var.scan_stopped_vms) == "true"
 
+  # A pin swaps scanner_image's tag or digest; a registry port is followed by "/", so it stays.
+  scanner_image = var.scanner_version == "latest" ? var.scanner_image : "${replace(replace(var.scanner_image, "/@sha256:[0-9a-f]+$/", ""), "/:[^/:]+$/", "")}:${var.scanner_version}"
+
   # The scanner's names for the kinds turned on. Sent as "none" when every one
   # is off: an unset COLLECTOR_WORKLOAD_KINDS means the scanner's defaults.
   workload_kinds = compact([
@@ -316,7 +319,7 @@ resource "google_cloud_run_v2_job" "orchestrator" {
       max_retries = 0
 
       containers {
-        image = var.scanner_image
+        image = local.scanner_image
         env {
           name  = "COLLECTOR_PROVIDER"
           value = "gcp"
@@ -335,7 +338,7 @@ resource "google_cloud_run_v2_job" "orchestrator" {
         }
         env {
           name  = "COLLECTOR_GCP_WORKER_IMAGE"
-          value = var.scanner_image
+          value = local.scanner_image
         }
         env {
           name  = "COLLECTOR_GCP_WORKER_SA"

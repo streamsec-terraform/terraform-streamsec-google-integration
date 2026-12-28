@@ -24,6 +24,7 @@ module "volume_scanner" {
   region                  = var.region
   worker_regions          = var.worker_regions
   scanner_image           = var.scanner_image
+  scanner_version         = var.scanner_version
   stream_api_url          = var.stream_api_url
   stream_customer_id      = var.stream_customer_id
   stream_ack_token        = var.stream_ack_token
