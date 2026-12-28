@@ -26,6 +26,17 @@ variable "scanner_image" {
   default     = "us-docker.pkg.dev/stream-secops-project/streamsec-public/volume-scanner:latest"
 }
 
+variable "scanner_version" {
+  type        = string
+  description = "Scanner release to run: latest (the default) runs scanner_image as given; a release tag such as v0.5.62 replaces its tag or digest, keeping its registry and repository."
+  default     = "latest"
+  nullable    = false
+  validation {
+    condition     = can(regex("^(latest|v[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9})$", var.scanner_version))
+    error_message = "scanner_version must be latest or a release tag such as v0.5.62."
+  }
+}
+
 variable "stream_api_url" {
   type        = string
   description = "Stream Security tenant API URL, e.g. https://<tenant>.<domain>."
