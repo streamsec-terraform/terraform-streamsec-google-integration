@@ -14,10 +14,14 @@ variables {
 run "scanner_version_latest_keeps_the_image_as_given" {
   command = plan
 
+  variables {
+    scanner_image = "us-docker.pkg.dev/stream-secops-project/streamsec-public/volume-scanner:v0.5.60"
+  }
+
   assert {
     condition = alltrue([
-      google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].image == "us-docker.pkg.dev/stream-secops-project/streamsec-public/volume-scanner:latest",
-      one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_GCP_WORKER_IMAGE"]) == "us-docker.pkg.dev/stream-secops-project/streamsec-public/volume-scanner:latest",
+      google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].image == "us-docker.pkg.dev/stream-secops-project/streamsec-public/volume-scanner:v0.5.60",
+      one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_GCP_WORKER_IMAGE"]) == "us-docker.pkg.dev/stream-secops-project/streamsec-public/volume-scanner:v0.5.60",
     ])
     error_message = "With scanner_version left at latest, the orchestrator and its workers must run scanner_image unchanged."
   }
