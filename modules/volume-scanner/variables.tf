@@ -110,12 +110,14 @@ variable "scan_kubernetes_volumes" {
   }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "scan_stopped_vms" {
   type        = string
   description = "No longer used: the scanner scans running VMs only. Kept so existing configurations still plan; it will be removed in the next major version."
   default     = "false"
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "stopped_vm_scan_day" {
   type        = string
   description = "No longer used: the scanner scans running VMs only. Kept so existing configurations still plan; it will be removed in the next major version."

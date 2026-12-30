@@ -20,13 +20,13 @@ run "data_disk_toggles_are_accepted" {
   }
 }
 
-# No longer used, but still accepted.
+# No longer used: any value, even one the old validation rejected, is still accepted.
 run "stopped_vm_toggles_are_accepted" {
   command = plan
 
   variables {
-    scan_stopped_vms    = "True"
-    stopped_vm_scan_day = "Saturday"
+    scan_stopped_vms    = "yes"
+    stopped_vm_scan_day = "sat"
   }
 }
 

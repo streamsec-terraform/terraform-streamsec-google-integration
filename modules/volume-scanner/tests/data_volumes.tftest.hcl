@@ -123,13 +123,13 @@ run "kubernetes_volumes_off_without_data_volumes" {
   }
 }
 
-# No longer used: setting them is accepted and reaches no job.
+# No longer used: any value, even one the old validation rejected, is accepted and reaches no job.
 run "stopped_vm_inputs_are_no_longer_used" {
   command = plan
 
   variables {
-    scan_stopped_vms    = "True"
-    stopped_vm_scan_day = "Wednesday"
+    scan_stopped_vms    = "yes"
+    stopped_vm_scan_day = "Funday"
   }
 
   assert {
