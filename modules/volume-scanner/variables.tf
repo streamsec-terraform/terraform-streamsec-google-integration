@@ -112,22 +112,14 @@ variable "scan_kubernetes_volumes" {
 
 variable "scan_stopped_vms" {
   type        = string
-  description = "Also scan stopped (TERMINATED) VMs, once a week, in each scan that starts on stopped_vm_scan_day (COLLECTOR_SCAN_STOPPED_VMS). Each of those scans snapshots a stopped VM's disks in full, as its earlier snapshot has aged out, which adds snapshot cost and scan time. Always off on a suffixed instance, which has no disk permissions. \"true\" or \"false\" (case-insensitive)."
+  description = "No longer used: the scanner scans running VMs only. Kept so existing configurations still plan; it will be removed in the next major version."
   default     = "false"
-  validation {
-    condition     = contains(["true", "false"], lower(var.scan_stopped_vms))
-    error_message = "scan_stopped_vms must be \"true\" or \"false\" (case-insensitive)."
-  }
 }
 
 variable "stopped_vm_scan_day" {
   type        = string
-  description = "The weekday, in UTC, whose scans include stopped VMs when scan_stopped_vms is on (COLLECTOR_STOPPED_VM_SCAN_DAY): Sunday to Saturday. Pick a day scan_schedule runs on; a schedule that runs more than once a day scans them in each run that day."
+  description = "No longer used: the scanner scans running VMs only. Kept so existing configurations still plan; it will be removed in the next major version."
   default     = "Sunday"
-  validation {
-    condition     = contains(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"], lower(var.stopped_vm_scan_day))
-    error_message = "stopped_vm_scan_day must be a weekday name from Sunday to Saturday (any case)."
-  }
 }
 
 variable "scan_cloud_run" {

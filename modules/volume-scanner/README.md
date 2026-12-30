@@ -109,8 +109,6 @@ Each extra region adds a Cloud NAT gateway. It is billed per worker VM hour whil
 | `scan_ai_workloads` | `false` | `COLLECTOR_SCAN_AI_WORKLOADS` |
 | `scan_data_volumes` | `true` | `COLLECTOR_SCAN_DATA_VOLUMES` |
 | `scan_kubernetes_volumes` | `false` | `COLLECTOR_SCAN_KUBERNETES_VOLUMES` |
-| `scan_stopped_vms` | `false` | `COLLECTOR_SCAN_STOPPED_VMS` |
-| `stopped_vm_scan_day` | `Sunday` | `COLLECTOR_STOPPED_VM_SCAN_DAY` |
 
 `scan_data_volumes` scans each VM's attached data disks as well as its boot disk. Before leaving it on:
 
@@ -121,9 +119,9 @@ Each extra region adds a Cloud NAT gateway. It is billed per worker VM hour whil
 - Re-applying a deployment from an older release turns it on, since it defaults to `true`. Set it to `false` first if you don't want that.
 - On Kubernetes nodes, GKE's included, it skips the disks Kubernetes created for persistent volume claims, recognised by the description Kubernetes writes on them: a pod's volume follows the pod, so it isn't the node's. `scan_kubernetes_volumes = "true"` scans them too, with their findings on each node a disk is attached to. Stream's console doesn't set that input, so re-applying from the console turns it back off. Skipping needs scanner v0.5.43 or later; older images always scan them, and a disk one scanned keeps that last snapshot until the disk is deleted.
 
-`scan_stopped_vms` also scans stopped (`TERMINATED`) VMs, once a week, in each scan on `stopped_vm_scan_day` (UTC). Their earlier snapshot has aged out by then, so each of those scans snapshots their disks in full, which adds snapshot cost and scan time. Stream's console doesn't set these inputs, so re-applying from the console turns it back off.
+Stopped (`TERMINATED`) VMs aren't scanned. The `scan_stopped_vms` and `stopped_vm_scan_day` inputs are no longer used and will be removed in the next major version.
 
-A suffixed instance never scans disks, so `scan_data_volumes`, `scan_kubernetes_volumes` and `scan_stopped_vms` are always off there.
+A suffixed instance never scans disks, so `scan_data_volumes` and `scan_kubernetes_volumes` are always off there.
 
 ### Workload scanning
 
