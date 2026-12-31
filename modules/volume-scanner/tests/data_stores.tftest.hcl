@@ -50,7 +50,7 @@ run "data_stores_on" {
   command = plan
 
   variables {
-    scan_data_stores = true
+    scan_data_stores = "true"
   }
 
   override_resource {
@@ -157,7 +157,7 @@ run "data_stores_on_a_suffixed_instance" {
   variables {
     name_suffix        = "-abcde"
     scan_workload_only = "true"
-    scan_data_stores   = true
+    scan_data_stores   = "true"
   }
 
   assert {
@@ -168,4 +168,27 @@ run "data_stores_on_a_suffixed_instance" {
     )
     error_message = "A suffixed instance's data scanner account and role must carry the suffix."
   }
+}
+
+run "data_stores_case_insensitive" {
+  command = plan
+
+  variables {
+    scan_data_stores = "True"
+  }
+
+  assert {
+    condition     = length(google_service_account.data_scanner) == 1
+    error_message = "scan_data_stores = \"True\" must turn data store scanning on."
+  }
+}
+
+run "data_stores_must_be_a_boolean_string" {
+  command = plan
+
+  variables {
+    scan_data_stores = "yes"
+  }
+
+  expect_failures = [var.scan_data_stores]
 }

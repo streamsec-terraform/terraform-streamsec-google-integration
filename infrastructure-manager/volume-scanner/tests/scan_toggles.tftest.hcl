@@ -35,7 +35,7 @@ run "data_stores_toggle_reaches_the_module" {
   command = plan
 
   variables {
-    scan_data_stores = true
+    scan_data_stores = "true"
   }
 
   override_resource {

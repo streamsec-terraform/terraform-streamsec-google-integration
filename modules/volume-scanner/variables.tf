@@ -111,10 +111,13 @@ variable "scan_kubernetes_volumes" {
 }
 
 variable "scan_data_stores" {
-  type        = bool
-  description = "Sample Cloud Storage objects to classify sensitive data (data store scanning, COLLECTOR_SCAN_DATA_STORES). On, it adds a service account that can read every object in the project, used only by the data scan's Batch jobs. Off by default."
-  default     = false
-  nullable    = false
+  type        = string
+  description = "Sample Cloud Storage objects to classify sensitive data (data store scanning, COLLECTOR_SCAN_DATA_STORES). On, it adds a service account that can read every object in the project, used only by the data scan's Batch jobs. \"true\" or \"false\" (case-insensitive)."
+  default     = "false"
+  validation {
+    condition     = contains(["true", "false"], lower(var.scan_data_stores))
+    error_message = "scan_data_stores must be \"true\" or \"false\" (case-insensitive)."
+  }
 }
 
 # tflint-ignore: terraform_unused_declarations
