@@ -15,6 +15,7 @@ locals {
   scan_gke_images      = lower(var.scan_gke_images) == "true"
   scan_data_volumes    = var.name_suffix == "" && lower(var.scan_data_volumes) == "true"
   scan_k8s_volumes     = local.scan_data_volumes && lower(var.scan_kubernetes_volumes) == "true"
+  scan_data_stores     = lower(var.scan_data_stores) == "true"
 
   # A pin swaps scanner_image's tag or digest; a registry port is followed by "/", so it stays.
   scanner_image = var.scanner_version == "latest" ? var.scanner_image : "${replace(replace(var.scanner_image, "/@.*$/", ""), "/:[^/:]+$/", "")}:${var.scanner_version}"
@@ -110,7 +111,15 @@ resource "google_project_service" "apis" {
   disable_on_destroy = false
 }
 
-# Single service account for orchestrator + worker.
+# Apart from the shared set, so turning data store scanning on or off leaves that set alone.
+resource "google_project_service" "data_apis" {
+  count              = local.scan_data_stores ? 1 : 0
+  project            = var.project_id
+  service            = "storage.googleapis.com"
+  disable_on_destroy = false
+}
+
+# Single service account for orchestrator + worker; data store scanning has its own below.
 resource "google_service_account" "scanner" {
   project      = var.project_id
   account_id   = local.sa_account_id
@@ -127,6 +136,8 @@ resource "google_project_iam_custom_role" "scanner" {
     local.runtime_permissions,
     var.name_suffix == "" ? local.disk_permissions : [],
     local.workload_permissions,
+    # Finds the buckets to sample, and skips a cycle while the last one's data jobs still run.
+    local.scan_data_stores ? ["storage.buckets.list", "batch.jobs.list"] : [],
   )
 }
 
@@ -219,6 +230,65 @@ resource "google_secret_manager_secret_iam_member" "ack_token_accessor" {
   secret_id = google_secret_manager_secret.ack_token.secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.scanner.email}"
+}
+
+# Data store scanning: its Batch jobs run as their own service account, the
+# only one that reads objects.
+resource "google_service_account" "data_scanner" {
+  count        = local.scan_data_stores ? 1 : 0
+  project      = var.project_id
+  account_id   = "streamsec-data-scanner${var.name_suffix}"
+  display_name = "Stream Security data scanner${var.name_suffix == "" ? "" : " (${var.name_suffix})"}"
+}
+
+resource "google_project_iam_custom_role" "data_scanner" {
+  count       = local.scan_data_stores ? 1 : 0
+  project     = var.project_id
+  role_id     = "streamsecDataScanner${replace(var.name_suffix, "-", "_")}"
+  title       = "Stream Security Data Scanner${var.name_suffix == "" ? "" : " (${var.name_suffix})"}"
+  description = "Data store scanning: read bucket metadata and write the scan job's logs."
+  permissions = [
+    "storage.buckets.get",
+    "logging.logEntries.create",
+  ]
+}
+
+resource "google_project_iam_member" "data_scanner" {
+  count   = local.scan_data_stores ? 1 : 0
+  project = var.project_id
+  role    = google_project_iam_custom_role.data_scanner[0].id
+  member  = "serviceAccount:${google_service_account.data_scanner[0].email}"
+}
+
+resource "google_project_iam_member" "data_scanner_object_viewer" {
+  count   = local.scan_data_stores ? 1 : 0
+  project = var.project_id
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.data_scanner[0].email}"
+}
+
+resource "google_project_iam_member" "data_scanner_agent_reporter" {
+  count   = local.scan_data_stores ? 1 : 0
+  project = var.project_id
+  role    = "roles/batch.agentReporter"
+  member  = "serviceAccount:${google_service_account.data_scanner[0].email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "data_scanner_collection_token_accessor" {
+  count     = local.scan_data_stores ? 1 : 0
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.collection_token.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.data_scanner[0].email}"
+}
+
+# actAs on the data scanner's account alone, never project-wide, so the
+# orchestrator can launch data Batch jobs as it.
+resource "google_service_account_iam_member" "scanner_act_as_data_scanner" {
+  count              = local.scan_data_stores ? 1 : 0
+  service_account_id = google_service_account.data_scanner[0].name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.scanner.email}"
 }
 
 # Isolated network + Cloud NAT for the no-external-IP scan workers.
@@ -387,6 +457,18 @@ resource "google_cloud_run_v2_job" "orchestrator" {
         env {
           name  = "COLLECTOR_WORKLOAD_ONLY"
           value = lower(var.scan_workload_only)
+        }
+        env {
+          name  = "COLLECTOR_SCAN_DATA_STORES"
+          value = tostring(local.scan_data_stores)
+        }
+        # The service account data Batch jobs run as; absent while data store scanning is off.
+        dynamic "env" {
+          for_each = google_service_account.data_scanner[*].email
+          content {
+            name  = "COLLECTOR_GCP_DATA_SA"
+            value = env.value
+          }
         }
         env {
           name  = "COLLECTOR_STREAM_SCAN_URL"
@@ -561,6 +643,11 @@ resource "time_sleep" "iam_propagation" {
     google_service_account_iam_member.scanner_act_as_self,
     google_secret_manager_secret_iam_member.collection_token_accessor,
     google_secret_manager_secret_iam_member.ack_token_accessor,
+    google_project_iam_member.data_scanner,
+    google_project_iam_member.data_scanner_object_viewer,
+    google_project_iam_member.data_scanner_agent_reporter,
+    google_secret_manager_secret_iam_member.data_scanner_collection_token_accessor,
+    google_service_account_iam_member.scanner_act_as_data_scanner,
   ]
 }
 

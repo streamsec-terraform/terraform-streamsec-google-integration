@@ -9,8 +9,8 @@ authenticated by tokens minted for this deployment.
 ### What this module creates
 
 - **Required APIs** enabled in the target project (Compute, Batch, Cloud Run, Cloud Scheduler, Secret Manager, Resource Manager). A scanner that also scans other projects of the organization reads each one with Resource Manager, which counts the call against the scanner's own project, so the API must be enabled there; see [Scanning other projects](#scanning-other-projects-hub)
-- **Service account** shared by the orchestrator and its workers
-- **Least-privilege custom role** — discover VMs, snapshot/attach disks, run Batch workers, plus read access for each workload kind left on (see [Workload scanning](#workload-scanning)); no data-plane read beyond the disks and workloads it scans
+- **Service account** shared by the orchestrator and its workers, and a second one for data store scanning when `scan_data_stores` is on (see [Data store scanning](#data-store-scanning))
+- **Least-privilege custom role** — discover VMs, snapshot/attach disks, run Batch workers, plus read access for each workload kind left on (see [Workload scanning](#workload-scanning)); no data-plane read beyond the disks and workloads it scans (data store scanning, when on, adds a separate account that reads every object; see [Data store scanning](#data-store-scanning))
 - **Secret Manager secrets** for the collection and acknowledge tokens, so neither is a plaintext Cloud Run env var
 - **Isolated VPC** with a subnet, router and Cloud NAT in `region` and in each of `worker_regions`, so scan workers run with no external IP
 - **Orchestrator Cloud Run Job** on a daily **Cloud Scheduler** trigger; workers are created at runtime as **Batch** jobs
@@ -109,6 +109,7 @@ Each extra region adds a Cloud NAT gateway. It is billed per worker VM hour whil
 | `scan_ai_workloads` | `false` | `COLLECTOR_SCAN_AI_WORKLOADS` |
 | `scan_data_volumes` | `true` | `COLLECTOR_SCAN_DATA_VOLUMES` |
 | `scan_kubernetes_volumes` | `false` | `COLLECTOR_SCAN_KUBERNETES_VOLUMES` |
+| `scan_data_stores` | `false` | `COLLECTOR_SCAN_DATA_STORES` (see [Data store scanning](#data-store-scanning)) |
 
 `scan_data_volumes` scans each VM's attached data disks as well as its boot disk. Before leaving it on:
 
@@ -122,6 +123,19 @@ Each extra region adds a Cloud NAT gateway. It is billed per worker VM hour whil
 Stopped (`TERMINATED`) VMs aren't scanned. The `scan_stopped_vms` and `stopped_vm_scan_day` inputs are no longer used and will be removed in the next major version.
 
 A suffixed instance never scans disks, so `scan_data_volumes` and `scan_kubernetes_volumes` are always off there.
+
+### Data store scanning
+
+`scan_data_stores = true` samples Cloud Storage objects to classify sensitive data. It is off by default, and while it is off the module creates nothing for it. Turned on, it adds:
+
+- **A service account of its own**, `streamsec-data-scanner` plus any `name_suffix`, that only the data scan's Batch jobs run as. The orchestrator gets its email as `COLLECTOR_GCP_DATA_SA`.
+- **`roles/storage.objectViewer` on the project** for that account, which reads every object in every bucket of the project.
+- **A custom role for that account**, `streamsecDataScanner`, with `storage.buckets.get` and `logging.logEntries.create`, plus `roles/batch.agentReporter` and read access to the collection token secret, as the scanner's own account has.
+- **`storage.buckets.list`** and **`batch.jobs.list`** in the scanner's custom role, to find the buckets and to skip a cycle while the previous cycle's data jobs still run.
+- **`roles/iam.serviceAccountUser` on the data scanner's account alone** for the scanner's account, so the orchestrator can launch the data jobs as it. It is never granted project-wide. The volume and workload workers get no object access of their own, but they run as the scanner's account, so they could launch a data job too.
+- **The Cloud Storage API** (`storage.googleapis.com`), left enabled when the module is removed.
+
+Data store scanning covers this project only: the projects a hub scans get no Cloud Storage access.
 
 ### Workload scanning
 
@@ -167,7 +181,7 @@ Before scanning a project, the scanner reads it through Resource Manager, which 
 
 ### A second instance in the same project
 
-Every resource name is fixed, so one deployment per project is the default, and a second apply with other inputs takes the scanner over. To run a second scanner beside it, for example one reporting to a staging workspace, give it a `name_suffix` such as `-stg`. Every project-unique name then carries the suffix: the service account, the custom role, the orchestrator job and its scheduler, both secrets, and the network, subnet, router and NAT.
+Every resource name is fixed, so one deployment per project is the default, and a second apply with other inputs takes the scanner over. To run a second scanner beside it, for example one reporting to a staging workspace, give it a `name_suffix` such as `-stg`. Every project-unique name then carries the suffix: the service account, the custom role, the orchestrator job and its scheduler, both secrets, the network, subnet, router and NAT, and, with `scan_data_stores` on, the data scanner's service account and role.
 
 A suffixed instance:
 
