@@ -136,8 +136,8 @@ resource "google_project_iam_custom_role" "scanner" {
     local.runtime_permissions,
     var.name_suffix == "" ? local.disk_permissions : [],
     local.workload_permissions,
-    # Finds the buckets the data scan's Batch jobs sample.
-    local.scan_data_stores ? ["storage.buckets.list"] : [],
+    # Finds the buckets to sample, and skips a cycle while the last one's data jobs still run.
+    local.scan_data_stores ? ["storage.buckets.list", "batch.jobs.list"] : [],
   )
 }
 

@@ -131,7 +131,7 @@ A suffixed instance never scans disks, so `scan_data_volumes` and `scan_kubernet
 - **A service account of its own**, `streamsec-data-scanner` plus any `name_suffix`, that only the data scan's Batch jobs run as. The orchestrator gets its email as `COLLECTOR_GCP_DATA_SA`.
 - **`roles/storage.objectViewer` on the project** for that account, which reads every object in every bucket of the project.
 - **A custom role for that account**, `streamsecDataScanner`, with `storage.buckets.get` and `logging.logEntries.create`, plus `roles/batch.agentReporter` and read access to the collection token secret, as the scanner's own account has.
-- **`storage.buckets.list`** in the scanner's custom role, to find the buckets.
+- **`storage.buckets.list`** and **`batch.jobs.list`** in the scanner's custom role, to find the buckets and to skip a cycle while the previous cycle's data jobs still run.
 - **`roles/iam.serviceAccountUser` on the data scanner's account alone** for the scanner's account, so the orchestrator can launch the data jobs as it. It is never granted project-wide. The volume and workload workers get no object access of their own, but they run as the scanner's account, so they could launch a data job too.
 - **The Cloud Storage API** (`storage.googleapis.com`), left enabled when the module is removed.
 

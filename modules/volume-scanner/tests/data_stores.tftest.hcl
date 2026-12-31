@@ -26,8 +26,8 @@ run "data_stores_off_by_default" {
   }
 
   assert {
-    condition     = !contains(google_project_iam_custom_role.scanner.permissions, "storage.buckets.list")
-    error_message = "With scan_data_stores off, the scanner's role must not list buckets."
+    condition     = !contains(google_project_iam_custom_role.scanner.permissions, "storage.buckets.list") && !contains(google_project_iam_custom_role.scanner.permissions, "batch.jobs.list")
+    error_message = "With scan_data_stores off, the scanner's role must not list buckets or Batch jobs."
   }
 
   assert {
@@ -95,13 +95,13 @@ run "data_stores_on" {
   }
 
   assert {
-    condition     = contains(google_project_iam_custom_role.scanner.permissions, "storage.buckets.list")
-    error_message = "The scanner's role must list buckets to find the ones to sample."
+    condition     = contains(google_project_iam_custom_role.scanner.permissions, "storage.buckets.list") && contains(google_project_iam_custom_role.scanner.permissions, "batch.jobs.list")
+    error_message = "The scanner's role must list buckets to find the ones to sample, and Batch jobs to see the last cycle's data jobs."
   }
 
   assert {
-    condition     = length(google_project_iam_custom_role.scanner.permissions) == 26 + 7 + 1
-    error_message = "Data store scanning must add storage.buckets.list alone to the scanner's role."
+    condition     = length(google_project_iam_custom_role.scanner.permissions) == 26 + 7 + 2
+    error_message = "Data store scanning must add storage.buckets.list and batch.jobs.list alone to the scanner's role."
   }
 
   assert {
