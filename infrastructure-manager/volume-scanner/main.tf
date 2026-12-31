@@ -36,8 +36,6 @@ module "volume_scanner" {
   scan_ai_workloads       = var.scan_ai_workloads
   scan_data_volumes       = var.scan_data_volumes
   scan_kubernetes_volumes = var.scan_kubernetes_volumes
-  scan_stopped_vms        = var.scan_stopped_vms
-  stopped_vm_scan_day     = var.stopped_vm_scan_day
 
   scan_cloud_run       = var.scan_cloud_run
   scan_cloud_run_jobs  = var.scan_cloud_run_jobs
