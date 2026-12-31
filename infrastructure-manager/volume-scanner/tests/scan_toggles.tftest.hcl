@@ -30,6 +30,38 @@ run "stopped_vm_toggles_are_accepted" {
   }
 }
 
+# The module's output shows the input reached it.
+run "data_stores_toggle_reaches_the_module" {
+  command = plan
+
+  variables {
+    scan_data_stores = true
+  }
+
+  override_resource {
+    target          = module.volume_scanner.google_service_account.data_scanner
+    override_during = plan
+    values = {
+      email = "streamsec-data-scanner@stream-test-123.iam.gserviceaccount.com"
+      name  = "projects/stream-test-123/serviceAccounts/streamsec-data-scanner@stream-test-123.iam.gserviceaccount.com"
+    }
+  }
+
+  assert {
+    condition     = module.volume_scanner.data_scanner_service_account_email == "streamsec-data-scanner@stream-test-123.iam.gserviceaccount.com"
+    error_message = "scan_data_stores must reach the module, which then creates the data scanner's service account."
+  }
+}
+
+run "data_stores_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = module.volume_scanner.data_scanner_service_account_email == null
+    error_message = "Data store scanning must be off unless scan_data_stores is set."
+  }
+}
+
 run "kubernetes_volumes_must_be_a_boolean_string" {
   command = plan
 
