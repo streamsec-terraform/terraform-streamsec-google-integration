@@ -111,7 +111,7 @@ resource "google_project_service" "apis" {
   disable_on_destroy = false
 }
 
-# Apart from the set above, so an instance without data store scanning plans no change.
+# Apart from the shared set, so turning data store scanning on or off leaves that set alone.
 resource "google_project_service" "data_apis" {
   count              = local.scan_data_stores ? 1 : 0
   project            = var.project_id
@@ -282,8 +282,8 @@ resource "google_secret_manager_secret_iam_member" "data_scanner_collection_toke
   member    = "serviceAccount:${google_service_account.data_scanner[0].email}"
 }
 
-# actAs on the data scanner's account alone, never project-wide: the
-# orchestrator launches data Batch jobs as it, so a volume worker can't read data.
+# actAs on the data scanner's account alone, never project-wide, so the
+# orchestrator can launch data Batch jobs as it.
 resource "google_service_account_iam_member" "scanner_act_as_data_scanner" {
   count              = local.scan_data_stores ? 1 : 0
   service_account_id = google_service_account.data_scanner[0].name
@@ -462,10 +462,13 @@ resource "google_cloud_run_v2_job" "orchestrator" {
           name  = "COLLECTOR_SCAN_DATA_STORES"
           value = tostring(local.scan_data_stores)
         }
-        # The service account data Batch jobs run as; empty while data store scanning is off.
-        env {
-          name  = "COLLECTOR_GCP_DATA_SA"
-          value = local.scan_data_stores ? google_service_account.data_scanner[0].email : ""
+        # The service account data Batch jobs run as; absent while data store scanning is off.
+        dynamic "env" {
+          for_each = google_service_account.data_scanner[*].email
+          content {
+            name  = "COLLECTOR_GCP_DATA_SA"
+            value = env.value
+          }
         }
         env {
           name  = "COLLECTOR_STREAM_SCAN_URL"

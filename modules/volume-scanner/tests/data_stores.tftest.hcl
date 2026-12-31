@@ -33,9 +33,9 @@ run "data_stores_off_by_default" {
   assert {
     condition = (
       one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_SCAN_DATA_STORES"]) == "false"
-      && one([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e.value if e.name == "COLLECTOR_GCP_DATA_SA"]) == ""
+      && length([for e in google_cloud_run_v2_job.orchestrator.template[0].template[0].containers[0].env : e if e.name == "COLLECTOR_GCP_DATA_SA"]) == 0
     )
-    error_message = "With scan_data_stores off, the orchestrator must get COLLECTOR_SCAN_DATA_STORES=false and an empty COLLECTOR_GCP_DATA_SA."
+    error_message = "With scan_data_stores off, the orchestrator must get COLLECTOR_SCAN_DATA_STORES=false and no COLLECTOR_GCP_DATA_SA."
   }
 
   assert {
